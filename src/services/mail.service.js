@@ -1,55 +1,93 @@
+
 const gmail = require("../config/mailer");
 
 function encodeBase64(content) {
   return Buffer.from(content, "utf8")
     .toString("base64")
-    .replace(/.{1,76}/g, "$&\r\n");
+    .match(/.{1,76}/g)
+    ?.join("\r\n") || "";
 }
 
 function encodeSubject(subject) {
   return `=?UTF-8?B?${Buffer.from(subject, "utf8").toString("base64")}?=`;
 }
 
-async function sendMail({ to, subject, text, html }) {
+async function sendMail({
+  to,
+  subject,
+  text,
+  html,
+  attachment,
+}) {
   if (!to || !subject || (!text && !html)) {
     throw new Error("Missing required email fields");
   }
 
-  const boundary = `boundary_${Date.now()}`;
+  const mixedBoundary = `mixed_${Date.now()}`;
+  const alternativeBoundary = `alternative_${Date.now()}`;
 
-  const headers = [
+  const parts = [
     `From: Quân <${process.env.EMAIL_USER}>`,
     `To: ${to}`,
     `Subject: ${encodeSubject(subject)}`,
     "MIME-Version: 1.0",
-    `Content-Type: multipart/alternative; boundary="${boundary}"`,
+    `Content-Type: multipart/mixed; boundary="${mixedBoundary}"`,
+    "",
+    `--${mixedBoundary}`,
+    `Content-Type: multipart/alternative; boundary="${alternativeBoundary}"`,
+    "",
   ];
 
-  const parts = [];
-
+  // Nội dung text
   if (text) {
     parts.push(
-      `--${boundary}`,
+      `--${alternativeBoundary}`,
       'Content-Type: text/plain; charset="UTF-8"',
       "Content-Transfer-Encoding: base64",
       "",
-      encodeBase64(text)
+      encodeBase64(text),
+      ""
     );
   }
 
+  // Nội dung HTML
   if (html) {
     parts.push(
-      `--${boundary}`,
+      `--${alternativeBoundary}`,
       'Content-Type: text/html; charset="UTF-8"',
       "Content-Transfer-Encoding: base64",
       "",
-      encodeBase64(html)
+      encodeBase64(html),
+      ""
     );
   }
 
-  parts.push(`--${boundary}--`);
+  parts.push(
+    `--${alternativeBoundary}--`,
+    ""
+  );
 
-  const rawMessage = [...headers, "", ...parts].join("\r\n");
+  // File đính kèm
+  if (attachment) {
+    const filename = attachment.originalname.replace(/["\r\n]/g, "_");
+
+    parts.push(
+      `--${mixedBoundary}`,
+      `Content-Type: application/pdf; name="${filename}"`,
+      "Content-Transfer-Encoding: base64",
+      `Content-Disposition: attachment; filename="${filename}"`,
+      "",
+      attachment.buffer
+        .toString("base64")
+        .match(/.{1,76}/g)
+        ?.join("\r\n") || "",
+      ""
+    );
+  }
+
+  parts.push(`--${mixedBoundary}--`);
+
+  const rawMessage = parts.join("\r\n");
 
   const raw = Buffer.from(rawMessage).toString("base64url");
 
