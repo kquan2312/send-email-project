@@ -1,7 +1,7 @@
 const gmail = require("../config/mailer");
 
-function encodeBase64(text) {
-  return Buffer.from(text, "utf8")
+function encodeBase64(content) {
+  return Buffer.from(content, "utf8")
     .toString("base64")
     .replace(/.{1,76}/g, "$&\r\n");
 }
@@ -12,7 +12,7 @@ function encodeSubject(subject) {
 
 async function sendMail({ to, subject, text, html }) {
   if (!to || !subject || (!text && !html)) {
-    throw new Error("Thiếu to, subject hoặc nội dung email");
+    throw new Error("Missing required email fields");
   }
 
   const boundary = `boundary_${Date.now()}`;
@@ -50,6 +50,7 @@ async function sendMail({ to, subject, text, html }) {
   parts.push(`--${boundary}--`);
 
   const rawMessage = [...headers, "", ...parts].join("\r\n");
+
   const raw = Buffer.from(rawMessage).toString("base64url");
 
   const response = await gmail.users.messages.send({
