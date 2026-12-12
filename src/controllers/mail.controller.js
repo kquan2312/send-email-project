@@ -9,7 +9,7 @@ async function sendMailController(req, res) {
       subject,
       text,
       html,
-      attachment: req.file ,
+      attachment: req.file ,  
     });
 
     return res.status(200).json({

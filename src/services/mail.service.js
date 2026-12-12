@@ -7,6 +7,9 @@ function encodeBase64(content) {
     .match(/.{1,76}/g)
     ?.join("\r\n") || "";
 }
+function encodeHeader(value) {
+  return `=?UTF-8?B?${Buffer.from(value, "utf8").toString("base64")}?=`;
+}
 
 function encodeSubject(subject) {
   return `=?UTF-8?B?${Buffer.from(subject, "utf8").toString("base64")}?=`;
@@ -27,7 +30,7 @@ async function sendMail({
   const alternativeBoundary = `alternative_${Date.now()}`;
 
   const parts = [
-    `From: Quân <${process.env.EMAIL_USER}>`,
+    `From: ${encodeHeader(" Lê Đình Khánh Quân")} <${process.env.EMAIL_USER}>`,
     `To: ${to}`,
     `Subject: ${encodeSubject(subject)}`,
     "MIME-Version: 1.0",
