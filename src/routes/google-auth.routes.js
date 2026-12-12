@@ -10,8 +10,8 @@ const REDIRECT_URI = process.env.GOOGLE_REDIRECT_URI;
 
 const SCOPES = [
   "https://www.googleapis.com/auth/gmail.send",
+  "https://www.googleapis.com/auth/userinfo.email",
   "openid",
-  "email",
 ];
 
 const oauth2Client = new google.auth.OAuth2(
